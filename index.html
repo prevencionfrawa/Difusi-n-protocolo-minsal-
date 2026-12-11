@@ -65,6 +65,12 @@ a.back{display:inline-block;margin-bottom:12px;color:var(--blue);font-size:13px}
 #menu .d{font-size:13px;color:var(--muted)}
 #menu .foot{margin-top:24px;font-size:12px;color:var(--muted);text-align:center}
 #formView{display:none}
+.objetivo{background:#f6f4ee;border-left:4px solid var(--blue);border-radius:6px;padding:12px 14px;font-size:13.5px;line-height:1.55}
+.constancia{background:#f3f8f4;border:1px solid #cfe3d6;border-radius:8px;padding:14px;font-size:13.5px;line-height:1.55}
+.constancia .chk{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-weight:600;color:var(--navy);font-size:13px}
+.constancia .chk input{width:20px;height:20px;flex:none;margin:0}
+.pend{color:var(--err);font-weight:700;font-size:11px}
+tr.pendiente td{background:#fdf8f6}
 
 </style>
 </head>
@@ -98,16 +104,25 @@ a.back{display:inline-block;margin-bottom:12px;color:var(--blue);font-size:13px}
       <h2>Datos del trabajador</h2>
       <form id="form" autocomplete="off">
         <div class="grid">
-          <div class="field"><label for="nombre">Nombre completo</label><input id="nombre" placeholder="Ej: Juan Pérez Soto" required></div>
-          <div class="field"><label for="rut">RUT</label><input id="rut" placeholder="Ej: 12.345.678-9" inputmode="text" required></div>
+          <div class="field" style="grid-column:1/-1"><label for="trab">Seleccione su nombre</label><select id="trab" required><option value="" disabled selected>Seleccione…</option></select></div>
+          <div class="field"><label>RUT</label><input id="rut" readonly placeholder="Se completa automáticamente"></div>
+          <div class="field"><label>Cargo</label><input id="cargo" readonly placeholder="Se completa automáticamente"></div>
           <div class="field"><label>Empresa</label><input id="empresa" readonly></div>
           <div class="field"><label>RUT empresa</label><input id="rutEmpresa" readonly></div>
-          <div class="field"><label for="cargo">Cargo</label><select id="cargo" required><option value="" disabled selected>Seleccione…</option></select></div>
           <div class="field"><label>Quien difunde</label><input id="difunde" readonly></div>
         </div>
         <div class="field">
-          <label>Contenido de la capacitación</label>
+          <label>Objetivo de la difusión</label>
+          <div class="objetivo" id="cObjetivo"></div>
+        </div>
+        <div class="field">
+          <label>Contenido de la difusión</label>
           <div class="contenido"><div class="t" id="cTitulo"></div><div class="doc" id="cDoc"></div><ol id="cPuntos"></ol></div>
+        </div>
+        <div class="field">
+          <label>Constancia y respaldo</label>
+          <div class="constancia"><div id="constTxt"></div>
+            <label class="chk"><input type="checkbox" id="acepto">He leído y acepto la declaración anterior.</label></div>
         </div>
         <div class="field">
           <label>Firma</label>
@@ -116,7 +131,7 @@ a.back{display:inline-block;margin-bottom:12px;color:var(--blue);font-size:13px}
         </div>
         <button class="btn" id="submitBtn" type="submit">Registrar recepción</button>
         <div class="status" id="status"></div>
-        <p class="disclaimer">Con mi firma declaro haber recibido la difusión del protocolo indicado. El registro queda guardado como respaldo; solo el Asesor en Prevención de Riesgos puede consultarlo.</p>
+        <p class="disclaimer">El registro queda guardado como respaldo; solo el Asesor en Prevención de Riesgos puede consultarlo. Si su nombre no aparece en la lista, avise al APR.</p>
       </form>
     </div>
   </div>
@@ -132,9 +147,9 @@ a.back{display:inline-block;margin-bottom:12px;color:var(--blue);font-size:13px}
     <div id="adminArea">
       <div class="admin-bar"><button id="pdfBtn">Generar PDF</button><button id="logoutBtn">Cerrar sesión</button></div>
       <div class="card">
-        <h2>Firmantes <span id="countPill">0</span></h2>
+        <h2>Nómina de difusión · firmados: <span id="countPill">0</span></h2>
         <div class="tbl-wrap"><table>
-          <thead><tr><th>Firmado el</th><th>Nombre</th><th>RUT</th><th>Cargo</th><th>Firma</th><th></th></tr></thead>
+          <thead><tr><th>N°</th><th>Nombre</th><th>RUT</th><th>Cargo</th><th>Firmado el</th><th>Firma</th><th></th></tr></thead>
           <tbody id="tbody"></tbody>
         </table></div>
       </div>
@@ -181,7 +196,34 @@ window.APR = {
   cargo: "Asesor en Prevención de Riesgos"
 };
 
-window.CARGOS = ["Técnico","Ayudante","Maestro","Capataz","Supervisor","Despacho","Bodega","Administrativo","Gerencia"];
+// Nómina de trabajadores (diciembre 2026). Para agregar o quitar a alguien, edita esta lista.
+window.NOMINA = [
+  { nombre: "ALAN MANUEL ARQUEROS CAAMAÑO", rut: "14.098.741-7", cargo: "Ayudante OOCC" },
+  { nombre: "ARNALDO ALBERTO ALCAINO PEREZ", rut: "18.790.929-5", cargo: "Ayudante" },
+  { nombre: "DANIEL ALBERTO HERRERA GONZALEZ", rut: "15.026.898-2", cargo: "Ayudante" },
+  { nombre: "DANKO MORALES BELEN", rut: "29.176.203-4", cargo: "Operador" },
+  { nombre: "DAVID ANTONIO VARGAS GONZALEZ", rut: "10.387.527-7", cargo: "Ayudante nivel piso" },
+  { nombre: "ESTEBAN ORLANDO HERRERA RAMOS", rut: "17.191.428-0", cargo: "Operador" },
+  { nombre: "FERNANDO ALBERTO REVECO SALVO", rut: "12.723.115-K", cargo: "Maestro liniero" },
+  { nombre: "FLAVIO ADAN CEBALLOS TEJEDA", rut: "28.740.570-7", cargo: "Operador" },
+  { nombre: "FRANCO CAPELLI CAPELLI", rut: "24.262.891-8", cargo: "Supervisor" },
+  { nombre: "FREDDY ENRIQUE FERNANDEZ MANCILLA", rut: "14.229.080-4", cargo: "Ayudante" },
+  { nombre: "HUMBERTO PASCUAL HERRERA ROJO", rut: "8.943.956-6", cargo: "Supervisor" },
+  { nombre: "JUAN DEL TRANSITO HERRERA ROJO", rut: "9.330.844-1", cargo: "Operador" },
+  { nombre: "JUAN DIEGO MUNOZ CISTERNA", rut: "17.528.447-8", cargo: "Ayudante nivel piso" },
+  { nombre: "JUAN MARCELO BADILLA PADILLA", rut: "13.503.439-8", cargo: "Capataz de obra" },
+  { nombre: "LINO ANTONIO HERRERA RAMOS", rut: "17.761.988-4", cargo: "Supervisor" },
+  { nombre: "LUIS ALBERTO CORTES RODRIGUEZ", rut: "17.902.537-K", cargo: "Ayudante" },
+  { nombre: "LUIS ALEJANDRO GAETE VERA", rut: "13.423.838-0", cargo: "Operador" },
+  { nombre: "MANUEL LUIS ANTONIO BERNALES CORTES", rut: "16.566.636-4", cargo: "Operador" },
+  { nombre: "MIGUEL HUMBERTO ROJAS BARAHONA", rut: "13.485.745-5", cargo: "Supervisor" },
+  { nombre: "PABLO CESAR NAVARRO NAVARRO", rut: "16.407.549-4", cargo: "Ayudante nivel piso" },
+  { nombre: "RAMON ELIAS VILCHES ORELLANA", rut: "16.446.842-9", cargo: "Operador" },
+  { nombre: "SEBASTIÁN SOTO MARAMBIO", rut: "15.666.812-5", cargo: "Maestro liniero" }
+];
+
+// Texto de constancia (se completa con el nombre y RUT del trabajador)
+window.CONSTANCIA = "Mediante mi firma en este registro, dejo constancia de haber recibido la difusión de los contenidos indicados, de haber tenido la oportunidad de realizar consultas y de que estas fueron respondidas. Me comprometo a cumplir las medidas preventivas informadas y a dar aviso oportuno a mi jefatura o al Asesor en Prevención de Riesgos ante cualquier molestia, síntoma o condición de riesgo.";
 window.DURACION = "1 hora";
 
 // Fecha programada de cada difusión (diciembre 2026, una distinta por protocolo)
@@ -189,7 +231,8 @@ window.PROTOCOLOS = {
   temert: {
     orden: 1, fecha: "2026-12-14", nombre: "TMERT",
     titulo: "Trastornos Musculoesqueléticos de Extremidades Superiores (TMERT)",
-    documento: "Protocolo de Vigilancia / Norma Técnica TMERT (MINSAL)",
+    documento: "Protocolo de Vigilancia TMERT V3 (Res. Ex. N.º 1697, de 26-12-2025, MINSAL)",
+    objetivo: "Informar a las personas trabajadoras sobre la actualización del protocolo TMERT V3 (Res. Ex. N.º 1697, de 26-12-2025, MINSAL), sus objetivos, responsabilidades, factores de riesgo, etapas de vigilancia y medidas preventivas, promoviendo su participación en la identificación y control de riesgos.",
     puntos: [
       "Qué son los TMERT y qué estructuras afectan (tendones, músculos, nervios)",
       "Factores de riesgo: repetitividad, postura/fuerza y tiempos de recuperación",
@@ -205,6 +248,7 @@ window.PROTOCOLOS = {
     orden: 2, fecha: "2026-12-15", nombre: "MMC",
     titulo: "Manejo Manual de Carga (MMC)",
     documento: "Ley 20.001 (mod. Ley 20.949), D.S. 63 y Guía Técnica MMC (MINSAL)",
+    objetivo: "Informar a las personas trabajadoras sobre los riesgos asociados al manejo manual de carga, el marco legal vigente (Ley 20.001, modificada por la Ley 20.949, y D.S. 63), los límites de peso, la técnica correcta de levantamiento y las medidas preventivas, promoviendo su participación en la identificación y control de riesgos.",
     puntos: [
       "Marco legal: Ley 20.001 y su modificación Ley 20.949 – peso máximo de 25 kg por trabajador",
       "Restricciones para menores de 18 años y mujeres embarazadas",
@@ -220,6 +264,7 @@ window.PROTOCOLOS = {
     orden: 3, fecha: "2026-12-16", nombre: "Psicosocial",
     titulo: "Riesgos Psicosociales en el Trabajo",
     documento: "Protocolo de Vigilancia de Riesgos Psicosociales (MINSAL) · Cuestionario CEAL-SM / SUSESO",
+    objetivo: "Informar a las personas trabajadoras sobre el Protocolo de Vigilancia de Riesgos Psicosociales en el Trabajo (MINSAL), las dimensiones que evalúa el cuestionario CEAL-SM/SUSESO, su carácter voluntario y confidencial, y la prevención del acoso laboral, sexual y la violencia en el trabajo (Ley 21.643), promoviendo su participación activa en el proceso de evaluación y mejora.",
     puntos: [
       "Qué son los factores de riesgo psicosocial y su efecto en la salud mental y física",
       "Dimensiones evaluadas: carga de trabajo, exigencias emocionales, desarrollo, reconocimiento y liderazgo",
@@ -235,6 +280,7 @@ window.PROTOCOLOS = {
     orden: 4, fecha: "2026-12-17", nombre: "Radiación UV",
     titulo: "Exposición a Radiación UV de Origen Solar",
     documento: "Guía Técnica de Radiación UV y Programa de Protección contra Radiación UV",
+    objetivo: "Informar a las personas trabajadoras sobre los riesgos de la exposición ocupacional a radiación UV de origen solar, el índice UV, los horarios de mayor exposición y las medidas de control y protección personal (Ley 20.096), promoviendo conductas de autocuidado y su participación en la identificación y control de riesgos.",
     puntos: [
       "Radiación UV como agente cancerígeno ocupacional (Ley 20.096)",
       "Índice de radiación UV (IUV) y su escala de riesgo",
@@ -250,6 +296,7 @@ window.PROTOCOLOS = {
     orden: 5, fecha: "2026-12-18", nombre: "PREXOR",
     titulo: "Exposición Ocupacional a Ruido (PREXOR)",
     documento: "Protocolo de Vigilancia de la Salud por Exposición a Ruido (MINSAL) · D.S. 594",
+    objetivo: "Informar a las personas trabajadoras sobre los riesgos de la exposición ocupacional a ruido, el límite de exposición del D.S. 594, las etapas de evaluación y vigilancia de la salud auditiva del Protocolo PREXOR y el uso correcto de protectores auditivos, promoviendo su participación en la identificación y control de riesgos.",
     puntos: [
       "Qué es el ruido laboral y cómo daña la audición (hipoacusia sensorioneural)",
       "Límite de exposición: 85 dB(A) para jornada de 8 horas (D.S. 594)",
@@ -265,6 +312,7 @@ window.PROTOCOLOS = {
     orden: 6, fecha: "2026-12-21", nombre: "Sílice",
     titulo: "Exposición Ocupacional a Sílice (PLANESI)",
     documento: "Protocolo de Vigilancia Ambiental y de la Salud por Sílice · Plan Nacional PLANESI (MINSAL)",
+    objetivo: "Informar a las personas trabajadoras sobre los riesgos de la exposición a sílice cristalina, la silicosis y sus efectos en la salud, el Protocolo de Vigilancia y el PLANESI, las medidas de control y el uso correcto de protección respiratoria, promoviendo su participación en la identificación y control de riesgos.",
     puntos: [
       "Qué es la sílice cristalina y en qué tareas se genera polvo (corte, perforación, demolición)",
       "Silicosis: enfermedad irreversible, formas aguda y crónica, y otros efectos en salud",
@@ -280,6 +328,7 @@ window.PROTOCOLOS = {
     orden: 7, fecha: "2026-12-22", nombre: "Hipobaria",
     titulo: "Hipobaria Intermitente Crónica por Gran Altitud",
     documento: "Guía Técnica de Exposición Ocupacional a Hipobaria por Gran Altitud Geográfica (MINSAL)",
+    objetivo: "Informar a las personas trabajadoras sobre los riesgos del trabajo en gran altitud geográfica con exposición intermitente a hipobaria, los síntomas y signos de alarma, la evaluación de aptitud, la vigilancia de la salud y las medidas preventivas y de emergencia de la Guía Técnica MINSAL, promoviendo su participación en la identificación y control de riesgos.",
     puntos: [
       "Qué es la hipobaria: menor presión de oxígeno en faenas sobre los 3.000 m.s.n.m.",
       "Trabajo en turnos con exposición intermitente (ascenso y descenso)",
@@ -331,7 +380,13 @@ $('empresa').value = EMPRESA.nombre; $('rutEmpresa').value = EMPRESA.rut; $('dif
 $('cTitulo').textContent = P.titulo; $('cDoc').textContent = P.documento;
 $('cPuntos').innerHTML = P.puntos.map(x=>`<li>${x}</li>`).join('');
 $('fNombre').textContent = APR.nombre; $('fDatos').textContent = `RUT ${APR.rut} · ${APR.cargo}`;
-CARGOS.forEach(c => { const o = document.createElement('option'); o.textContent = c; $('cargo').appendChild(o); });
+$('cObjetivo').textContent = P.objetivo || '';
+NOMINA.forEach((t,i) => { const o = document.createElement('option'); o.value = i; o.textContent = t.nombre; $('trab').appendChild(o); });
+const constancia = t => t ? `Yo, ${t.nombre}, RUT ${t.rut}, ${CONSTANCIA.charAt(0).toLowerCase()+CONSTANCIA.slice(1)}` : CONSTANCIA;
+function pintarConst(){ $('constTxt').textContent = constancia(NOMINA[$('trab').value]); }
+pintarConst();
+$('trab').addEventListener('change', () => { const t = NOMINA[$('trab').value];
+  $('rut').value = t ? t.rut : ''; $('cargo').value = t ? t.cargo : ''; pintarConst(); });
 
 // Firebase
 firebase.initializeApp(FIREBASE_CONFIG);
@@ -359,33 +414,35 @@ canvas.addEventListener('touchstart',start,{passive:false}); canvas.addEventList
 $('clearSig').onclick = () => { ctx.clearRect(0,0,canvas.width,canvas.height); has=false; };
 
 // RUT chileno
+const normR = r => String(r||'').replace(/[^0-9kK]/g,'').toUpperCase();
 function rutValido(r){ const c = r.replace(/[^0-9kK]/g,'').toUpperCase(); if(c.length<8||c.length>9) return false;
   const body=c.slice(0,-1), dv=c.slice(-1); let s=0,m=2;
   for(let i=body.length-1;i>=0;i--){ s+=parseInt(body[i])*m; m = m===7?2:m+1; }
   const r11 = 11-(s%11), e = r11===11?'0':r11===10?'K':String(r11); return e===dv; }
 function fmtRut(r){ const c=r.replace(/[^0-9kK]/g,'').toUpperCase(); if(c.length<2) return c;
   return c.slice(0,-1).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'-'+c.slice(-1); }
-$('rut').addEventListener('blur', e => e.target.value = fmtRut(e.target.value));
 
 // Guardar firma
 $('form').addEventListener('submit', async e => {
   e.preventDefault(); const st=$('status'); st.className='status'; st.textContent='';
-  const nombre=$('nombre').value.trim(), rut=fmtRut($('rut').value), cargo=$('cargo').value;
-  if(!nombre||!rut||!cargo){ st.textContent='Complete todos los campos.'; st.className='status err'; return; }
-  if(!rutValido(rut)){ st.textContent='El RUT no es válido. Revíselo.'; st.className='status err'; return; }
+  const t = NOMINA[$('trab').value];
+  if(!t){ st.textContent='Seleccione su nombre en la lista.'; st.className='status err'; return; }
+  const nombre=t.nombre, rut=t.rut, cargo=t.cargo;
+  if(!$('acepto').checked){ st.textContent='Debe aceptar la declaración de constancia.'; st.className='status err'; return; }
   if(!has){ st.textContent='La firma es obligatoria.'; st.className='status err'; return; }
   $('submitBtn').disabled=true; st.textContent='Guardando…';
   try{
-    await db.collection(COLLECTION).add({
-      nombre, rut, cargo, empresa:EMPRESA.nombre, rutEmpresa:EMPRESA.rut, difunde:difundeTxt,
+    // Un registro por trabajador: el id del documento es su RUT, así no se duplica
+    await db.collection(COLLECTION).doc(normR(rut)).set({
+      nombre, rut, cargo, constancia:constancia(t), objetivo:P.objetivo||'', empresa:EMPRESA.nombre, rutEmpresa:EMPRESA.rut, difunde:difundeTxt,
       protocolo:key, documento:P.titulo, fechaDifusion:P.fecha, duracion:DURACION,
       firma:canvas.toDataURL('image/png'),
       fecha:new Date().toISOString(),                         // momento real de la firma
       creado:firebase.firestore.FieldValue.serverTimestamp()  // sello del servidor
     });
     st.textContent='✔ Registro guardado correctamente.'; st.className='status ok';
-    $('form').reset(); ctx.clearRect(0,0,canvas.width,canvas.height); has=false;
-  }catch(err){ console.error(err); st.textContent='Error al guardar. Intente de nuevo o avise al APR.'; st.className='status err'; }
+    $('form').reset(); $('rut').value=''; $('cargo').value=''; pintarConst(); ctx.clearRect(0,0,canvas.width,canvas.height); has=false;
+  }catch(err){ console.error(err); st.textContent='No se pudo guardar. Si ya firmó antes, su registro ya existe; si no, intente de nuevo o avise al APR.'; st.className='status err'; }
   finally{ $('submitBtn').disabled=false; }
 });
 
@@ -399,12 +456,22 @@ auth.onAuthStateChanged(u => {
   $('loginWrap').style.display = u?'none':'block'; $('adminArea').style.display = u?'block':'none';
   if(u && !listening){ listening=true;
     db.collection(COLLECTION).orderBy('fecha','desc').onSnapshot(s => { records = s.docs.map(d=>({id:d.id,...d.data()})); render(); },
-      err => { console.error(err); $('tbody').innerHTML='<tr><td colspan="6">No se pudieron cargar los registros.</td></tr>'; }); } });
+      err => { console.error(err); $('tbody').innerHTML='<tr><td colspan="7">No se pudieron cargar los registros.</td></tr>'; }); } });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function render(){ $('countPill').textContent = records.length;
-  $('tbody').innerHTML = records.length ? records.map(r=>`<tr><td>${fmtDT(r.fecha)}</td><td>${esc(r.nombre)}</td><td>${esc(r.rut)}</td><td>${esc(r.cargo)}</td>
-    <td><img class="sig-thumb" src="${esc(r.firma)}"></td><td><button class="del-btn" data-id="${r.id}" data-n="${esc(r.nombre)}">Borrar</button></td></tr>`).join('')
-    : '<tr><td colspan="6" style="text-align:center;color:#888;padding:20px">Aún no hay firmas.</td></tr>'; }
+// Cruza la nómina con las firmas: cada trabajador aparece firmado o PENDIENTE
+function filas(){ const porRut = {};
+  records.forEach(r => { const k = normR(r.rut); if(!porRut[k]) porRut[k] = r; }); // records vienen del más nuevo al más antiguo
+  const rows = NOMINA.map((t,i) => ({ n:i+1, nombre:t.nombre, rut:t.rut, cargo:t.cargo, rec:porRut[normR(t.rut)] }));
+  const enNomina = new Set(NOMINA.map(t => normR(t.rut)));
+  Object.values(porRut).filter(r => !enNomina.has(normR(r.rut)))
+    .forEach(r => rows.push({ n:'—', nombre:r.nombre, rut:r.rut, cargo:r.cargo, rec:r }));
+  return rows; }
+function render(){ const rows = filas(), firm = rows.filter(r=>r.rec).length;
+  $('countPill').textContent = `${firm} de ${NOMINA.length}`;
+  $('tbody').innerHTML = rows.map(r => `<tr class="${r.rec?'':'pendiente'}"><td>${r.n}</td><td>${esc(r.nombre)}</td><td>${esc(r.rut)}</td><td>${esc(r.cargo)}</td>
+    <td>${r.rec ? fmtDT(r.rec.fecha) : '<span class="pend">PENDIENTE</span>'}</td>
+    <td>${r.rec ? `<img class="sig-thumb" src="${esc(r.rec.firma)}">` : ''}</td>
+    <td>${r.rec ? `<button class="del-btn" data-id="${r.rec.id}" data-n="${esc(r.nombre)}">Borrar</button>` : ''}</td></tr>`).join(''); }
 $('tbody').addEventListener('click', async e => { const b=e.target.closest('.del-btn'); if(!b) return;
   if(!confirm(`¿Borrar el registro de "${b.dataset.n}"? No se puede deshacer.`)) return;
   try{ await db.collection(COLLECTION).doc(b.dataset.id).delete(); }catch{ alert('No se pudo borrar.'); } });
@@ -422,17 +489,22 @@ $('pdfBtn').onclick = () => {
   doc.text(`Fecha de difusión: ${fmtFecha(P.fecha)} · Duración: ${DURACION}`,146,118);
   let y=152; doc.setTextColor(90); doc.setFont('helvetica','italic'); doc.setFontSize(8.5);
   doc.text('Difunde: '+difundeTxt,40,y); y+=18;
-  doc.setTextColor(0); doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.text('Documento difundido',40,y); y+=14;
+  doc.setTextColor(0); doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.text('Objetivo',40,y); y+=14;
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); { const l=doc.splitTextToSize(P.objetivo||'',W-80); doc.text(l,40,y); y+=l.length*11.5+10; }
+  doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.text('Contenido difundido',40,y); y+=14;
   doc.setFont('helvetica','italic'); doc.setFontSize(8.5); doc.setTextColor(100); doc.text(doc.splitTextToSize(P.documento,W-80),40,y); y+=16; doc.setTextColor(0);
   doc.setFont('helvetica','normal'); doc.setFontSize(9);
   P.puntos.forEach((t,i)=>{ const l=doc.splitTextToSize(`${i+1}. ${t}`,W-90); doc.text(l,46,y); y+=l.length*11.5; });
-  y+=12; doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.text(`Trabajadores que firmaron (${records.length})`,40,y);
-  const list = [...records].reverse();
-  doc.autoTable({ startY:y+8, head:[['Firmado el','Nombre','RUT','Cargo','Firma']],
-    body:list.map(r=>[fmtDT(r.fecha),r.nombre,r.rut,r.cargo,'']),
-    styles:{fontSize:8,cellPadding:5,valign:'middle',minCellHeight:34}, headStyles:{fillColor:[63,127,181],textColor:255},
-    columnStyles:{4:{cellWidth:90}}, margin:{left:40,right:40,bottom:70},
-    didDrawCell:d=>{ if(d.section==='body'&&d.column.index===4){ const r=list[d.row.index];
+  y+=10; doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.text('Constancia y respaldo',40,y); y+=14;
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); { const l=doc.splitTextToSize(CONSTANCIA,W-80); doc.text(l,40,y); y+=l.length*11.5; }
+  const list = filas(), firm = list.filter(r=>r.rec).length;
+  y+=14; doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.text(`Nómina de difusión (${firm} de ${NOMINA.length} firmados)`,40,y);
+  doc.autoTable({ startY:y+8, head:[['N°','Nombre','RUT','Cargo','Firmado el','Firma']],
+    body:list.map(r=>[r.n,r.nombre,r.rut,r.cargo,r.rec?fmtDT(r.rec.fecha):'PENDIENTE','']),
+    styles:{fontSize:7.5,cellPadding:4,valign:'middle',minCellHeight:30}, headStyles:{fillColor:[63,127,181],textColor:255},
+    columnStyles:{0:{cellWidth:24},5:{cellWidth:80}}, margin:{left:40,right:40,bottom:70},
+    didParseCell:d=>{ if(d.section==='body'&&d.column.index===4&&!list[d.row.index].rec){ d.cell.styles.textColor=[164,55,42]; d.cell.styles.fontStyle='bold'; } },
+    didDrawCell:d=>{ if(d.section==='body'&&d.column.index===5){ const r=list[d.row.index].rec; if(!r) return;
       try{ doc.addImage(r.firma,'PNG',d.cell.x+4,d.cell.y+3,d.cell.width-8,d.cell.height-6); }catch{} } } });
   const n = doc.internal.getNumberOfPages();
   for(let p=1;p<=n;p++){ doc.setPage(p); const fy=H-46;
